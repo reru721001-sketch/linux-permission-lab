@@ -135,8 +135,8 @@ rm: cannot remove 'readonly.txt': Permission denied              ← 2차: 거�
 
 ```bash
 mkdir /srv/practice/shared                    # 공유 폴더 생성
-sudo chgrp devteam /srv/practice/shared       # 폴더의 그룹을 devteam으로
-sudo chmod 2770 /srv/practice/shared          # 주인·그룹 rwx, 기타 ---, setgid
+sudo chgrp devteam /srv/practice/shared       # 폴더의 그룹을 devteam으로 변경
+sudo chmod 2770 /srv/practice/shared          # 주인·그룹 rwx, 나머지 ---, 2는 새 파일을 devteam 그룹으로 (setgid)
 ls -ld /srv/practice/shared                   # 공유 폴더 권한 확인
 ```
 ```text
@@ -160,7 +160,7 @@ guestuser(devteam 비소속)로 접근 → **거부**
 ```bash
 su - guestuser                                # guestuser로 계정 전환
 ls /srv/practice/shared                       # 공유 폴더 목록 보기 시도
-cat /srv/practice/shared/memo.txt             # 파일 내용 읽기
+cat /srv/practice/shared/memo.txt             # 파일 읽기 시도
 touch /srv/practice/shared/memo2.txt          # 빈 파일 생성 시도
 exit                                          # 원래 계정(student)으로 돌아가기
 ```
@@ -185,8 +185,8 @@ echo secret > /srv/practice/secret.txt        # secret이 적힌 파일 생성
 chmod 000 /srv/practice/secret.txt            # 모든 권한 제거 (----------)
 cat /srv/practice/secret.txt                  # 파일 읽기 시도
 ls -l /srv/practice/secret.txt                # 원인 확인: 권한이 ---------- 인지
-chmod 644 /srv/practice/secret.txt            # 복구
-cat /srv/practice/secret.txt                  # 파일 읽기 시도
+chmod 644 /srv/practice/secret.txt            # 복구: 주인 rw-, 나머지 r-- 로 읽기 권한 되돌리기
+cat /srv/practice/secret.txt                  # 다시 읽기 → secret 출력되면 성공
 ```
 ```text
 cat: /srv/practice/secret.txt: Permission denied
@@ -200,7 +200,7 @@ printf '#!/bin/bash\nwhoami\n' > /srv/practice/run.sh # 내 이름을 출력하�
 chmod a-x /srv/practice/run.sh                # 모두에게서 실행(x) 권한 제거
 /srv/practice/run.sh                          # 스크립트 실행
 echo $?                                       # 바로 앞 명령의 종료 코드 확인 (0 성공, 126 실행 권한 없음)
-chmod u+x /srv/practice/run.sh                # 복구
+chmod u+x /srv/practice/run.sh                # 복구: 주인에게 실행(x) 권한 넣기
 /srv/practice/run.sh                          # 스크립트 실행
 echo $?                                       # 바로 앞 명령의 종료 코드 확인 (0 성공, 126 실행 권한 없음)
 ```
@@ -219,7 +219,7 @@ chmod 600 /srv/practice/locked                # 폴더에서 들어가기(x) 권
 cd /srv/practice/locked                       # 폴더 안으로 들어가기 시도
 cat /srv/practice/locked/a.txt                # 폴더 안 파일 읽기 시도
 namei -l /srv/practice/locked/a.txt           # 경로의 모든 폴더 권한을 한 줄씩 보여 줌 → 막힌 곳 찾기
-chmod 700 /srv/practice/locked                # 복구
+chmod 700 /srv/practice/locked                # 복구: 주인에게 rwx (들어가기 x 포함)
 cd /srv/practice/locked && pwd                # 들어간 뒤 현재 위치 출력
 ```
 ```text
@@ -246,8 +246,8 @@ drw------- student student locked
 ### ④ 프로세스는 실행한 계정의 권한으로 돈다
 
 ```bash
-sleep 300 &                                   # 내 계정으로 실행
-sudo sleep 300 &                              # root로 실행
+sleep 300 &                                   # 5분 동안 기다리는 프로그램을 내 계정으로 뒤에서(&) 실행
+sudo sleep 300 &                              # 같은 프로그램을 root 권한으로 뒤에서 실행
 ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep' # 실행 중인 프로세스 중 sleep만 계정·번호와 함께 보기
 kill 205                                      # root의 sleep 종료 시도
 sudo kill 205                                 # 관리자 권한으로 종료 → 성공
@@ -267,6 +267,6 @@ kill: (205) - Operation not permitted
 
 Ubuntu 22.04에서 sudo를 쓸 수 있는 일반 계정으로 실행합니다(root로 실행하면 권한 거부가 재현되지 않습니다).
 ```bash
-bash scripts/lab.sh 2>&1 | tee lab-output.txt
+bash scripts/lab.sh 2>&1 | tee lab-output.txt # 전체 실습을 실행하고 출력을 화면과 파일에 함께 저장
 ```
 비밀번호·키 파일은 저장소에 포함하지 않습니다.
