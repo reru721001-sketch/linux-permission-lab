@@ -100,14 +100,4 @@ run "kill $MYPID"
 run "sudo kill $ROOTPID"
 run "ps -eo user:20,pid,comm | grep sleep"
 
-echo "########## 6. 보너스: 계정별 접근 범위 ##########"
-for U in "$ME" devuser guestuser; do
-  for D in /srv/practice /srv/practice/shared; do
-    echo "--- $U @ $D"
-    run "sudo -u $U ls $D >/dev/null"
-    run "sudo -u $U touch $D/test_$U"
-    run "sudo -u $U bash -c 'cd $D && pwd'"
-  done
-done
-run "sudo rm -f /srv/practice/test_* /srv/practice/shared/test_*"
 echo "완료"

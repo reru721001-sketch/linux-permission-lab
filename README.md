@@ -11,7 +11,6 @@
 |---|---|
 | [docs/checklist.md](docs/checklist.md) | 산출물 1: 계정과 권한 점검 체크리스트 |
 | [docs/failure-recovery.md](docs/failure-recovery.md) | 산출물 2: 권한 실패 3종 재현과 복구 |
-| [docs/bonus.md](docs/bonus.md) | 보너스: 계정별 접근 범위 표 |
 | [scripts/lab.sh](scripts/lab.sh) | 실습 전체 명령어 스크립트 |
 | [lab-output.txt](lab-output.txt) | 스크립트 실행 출력 원문 |
 
@@ -105,14 +104,6 @@ $ kill 205
 kill: (205) - Operation not permitted
 ```
 → 일반 계정은 root 프로세스를 종료할 수 없습니다. 그래서 sudo는 계정 생성이나 시스템 경로 작업처럼 꼭 필요한 곳에만 씁니다(최소 권한 원칙).
-
-## 4. 계정별 접근 범위 (보너스 요약)
-
-| 계정 | /srv/practice | /srv/practice/shared |
-|---|---|---|
-| student | 목록·생성·진입 모두 됨 | 모두 됨 |
-| devuser | 목록·진입만 됨 (생성 거부) | 모두 됨 |
-| guestuser | 목록·진입만 됨 (생성 거부) | 모두 거부 |
 
 ## 재현 방법
 
