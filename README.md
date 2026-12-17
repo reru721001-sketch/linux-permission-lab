@@ -30,6 +30,27 @@ $ id guestuser
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 ```
 
+### 계정 전환과 실행 주체 확인
+`su - 계정`으로 다른 계정으로 바꾸고, `whoami`로 **지금 명령을 실행하는 주체가 누구인지** 확인했습니다.
+
+```text
+$ whoami
+student
+$ su - devuser
+Password:
+$ whoami
+devuser
+$ exit
+logout
+$ whoami
+student
+```
+
+- `whoami`: 지금 명령을 실행하는 계정 (누가)
+- `id`: 그 계정의 번호와 속한 그룹 (어느 팀 소속인가)
+
+권한 검사는 항상 **명령을 실행하는 계정** 기준으로 이뤄집니다. 그래서 거부가 나면 가장 먼저 `whoami`와 `id`로 실행 주체부터 확인합니다.
+
 ## 2. 권한 읽는 법
 
 ```
