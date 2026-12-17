@@ -20,9 +20,9 @@
 `/srv`는 root 소유라서 `sudo`로 만든 뒤, 주인을 내 계정으로 넘깁니다.
 
 ```bash
-sudo mkdir -p /srv/practice
-sudo chown student:student /srv/practice
-ls -ld /srv/practice
+sudo mkdir -p /srv/practice                   # 관리자 권한으로 실습 폴더 생성 (/srv는 root 소유)
+sudo chown student:student /srv/practice      # 폴더 주인과 그룹을 student로 변경
+ls -ld /srv/practice                          # 폴더 자체의 권한·주인 확인
 ```
 ```text
 drwxr-xr-x 2 student student 4096 Dec 17 17:16 /srv/practice
@@ -37,14 +37,14 @@ drwxr-xr-x 2 student student 4096 Dec 17 17:16 /srv/practice
 | `guestuser` | 팀 외부인 | guestuser |
 
 ```bash
-sudo groupadd devteam                     # 팀(그룹) 만들기
-sudo useradd -m -s /bin/bash devuser      # 계정 만들기 (-m 홈 디렉토리, -s 셸)
-sudo useradd -m -s /bin/bash guestuser
-sudo passwd devuser                       # su 전환용 비밀번호
-sudo passwd guestuser
-sudo usermod -aG devteam devuser          # devuser만 devteam에 추가
-id devuser
-id guestuser
+sudo groupadd devteam                         # devteam 그룹(팀) 생성
+sudo useradd -m -s /bin/bash devuser          # devuser 계정 생성 (-m 홈 폴더, -s 사용할 셸)
+sudo useradd -m -s /bin/bash guestuser        # guestuser 계정 생성
+sudo passwd devuser                           # devuser 비밀번호 설정 (su 전환용, 입력값은 화면에 안 보임)
+sudo passwd guestuser                         # guestuser 비밀번호 설정
+sudo usermod -aG devteam devuser              # devuser만 devteam에 추가 (-a 기존 그룹 유지, -G 추가 그룹)
+id devuser                                    # devuser의 번호와 소속 그룹 확인
+id guestuser                                  # guestuser의 번호와 소속 그룹 확인
 ```
 ```text
 uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
@@ -57,10 +57,10 @@ uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 `su - 계정`으로 다른 계정으로 바꾸고, `whoami`로 **지금 명령을 실행하는 주체가 누구인지** 확인했습니다.
 
 ```bash
-whoami
-su - devuser
-whoami
-exit
+whoami                                        # 지금 명령을 실행하는 계정 확인
+su - devuser                                  # devuser로 계정 전환 (비밀번호 입력)
+whoami                                        # 지금 명령을 실행하는 계정 확인
+exit                                          # 원래 계정(student)으로 돌아가기
 ```
 ```text
 student
@@ -100,21 +100,21 @@ drwxrws---  student  devteam  shared
 ### ① 읽기 전용(444) 파일도 지워진다
 
 ```bash
-cd /srv/practice
+cd /srv/practice                              # 실습 폴더로 이동
 # 1차: 디렉토리에 w가 있는 상태
-echo hello > readonly.txt
-chmod 444 readonly.txt
-ls -l readonly.txt
-rm -f readonly.txt
-ls -l readonly.txt
+echo hello > readonly.txt                     # hello가 적힌 파일 생성
+chmod 444 readonly.txt                        # 모두 읽기만 가능하게 설정 (r--r--r--)
+ls -l readonly.txt                            # 파일 권한 확인 / 남아 있는지 확인
+rm -f readonly.txt                            # 파일 삭제 시도 (-f 확인 질문 없이)
+ls -l readonly.txt                            # 파일 권한 확인 / 남아 있는지 확인
 # 2차: 디렉토리의 w를 뺀 상태
-echo hello > readonly.txt
-chmod 444 readonly.txt
-chmod u-w /srv/practice
-ls -ld /srv/practice
-rm -f readonly.txt
-ls -l readonly.txt
-chmod u+w /srv/practice      # 되돌리기
+echo hello > readonly.txt                     # hello가 적힌 파일 생성
+chmod 444 readonly.txt                        # 모두 읽기만 가능하게 설정 (r--r--r--)
+chmod u-w /srv/practice                       # 폴더 주인의 쓰기(w) 권한 제거
+ls -ld /srv/practice                          # 폴더 자체의 권한·주인 확인
+rm -f readonly.txt                            # 파일 삭제 시도 (-f 확인 질문 없이)
+ls -l readonly.txt                            # 파일 권한 확인 / 남아 있는지 확인
+chmod u+w /srv/practice                       # 폴더 주인의 w 권한 되돌리기
 ```
 ```text
 -r--r--r-- 1 student student 6 Dec 17 17:16 readonly.txt
@@ -134,10 +134,10 @@ rm: cannot remove 'readonly.txt': Permission denied              ← 2차: 거�
 ### ② 그룹으로 공유 디렉토리의 경계를 만든다
 
 ```bash
-mkdir /srv/practice/shared
-sudo chgrp devteam /srv/practice/shared     # 폴더의 그룹을 devteam으로
-sudo chmod 2770 /srv/practice/shared        # 주인·그룹 rwx, 기타 ---, setgid
-ls -ld /srv/practice/shared
+mkdir /srv/practice/shared                    # 공유 폴더 생성
+sudo chgrp devteam /srv/practice/shared       # 폴더의 그룹을 devteam으로
+sudo chmod 2770 /srv/practice/shared          # 주인·그룹 rwx, 기타 ---, setgid
+ls -ld /srv/practice/shared                   # 공유 폴더 권한 확인
 ```
 ```text
 drwxrws--- 2 student devteam 4096 Dec 17 17:16 /srv/practice/shared
@@ -145,11 +145,11 @@ drwxrws--- 2 student devteam 4096 Dec 17 17:16 /srv/practice/shared
 
 devuser(devteam 소속)로 접근 → **성공**
 ```bash
-su - devuser
-echo memo > /srv/practice/shared/memo.txt
-ls -l /srv/practice/shared
-cat /srv/practice/shared/memo.txt
-exit
+su - devuser                                  # devuser로 계정 전환 (비밀번호 입력)
+echo memo > /srv/practice/shared/memo.txt     # 공유 폴더에 파일 생성
+ls -l /srv/practice/shared                    # 공유 폴더 목록 보기
+cat /srv/practice/shared/memo.txt             # 파일 내용 읽기
+exit                                          # 원래 계정(student)으로 돌아가기
 ```
 ```text
 -rw-rw-r-- 1 devuser devteam 5 Dec 17 17:16 memo.txt
@@ -158,11 +158,11 @@ memo
 
 guestuser(devteam 비소속)로 접근 → **거부**
 ```bash
-su - guestuser
-ls /srv/practice/shared
-cat /srv/practice/shared/memo.txt
-touch /srv/practice/shared/memo2.txt
-exit
+su - guestuser                                # guestuser로 계정 전환
+ls /srv/practice/shared                       # 공유 폴더 목록 보기 시도
+cat /srv/practice/shared/memo.txt             # 파일 내용 읽기
+touch /srv/practice/shared/memo2.txt          # 빈 파일 생성 시도
+exit                                          # 원래 계정(student)으로 돌아가기
 ```
 ```text
 ls: cannot open directory '/srv/practice/shared': Permission denied
@@ -181,12 +181,12 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 
 **읽기 거부** (파일의 r 없음)
 ```bash
-echo secret > /srv/practice/secret.txt
-chmod 000 /srv/practice/secret.txt
-cat /srv/practice/secret.txt
-ls -l /srv/practice/secret.txt
-chmod 644 /srv/practice/secret.txt          # 복구
-cat /srv/practice/secret.txt
+echo secret > /srv/practice/secret.txt        # secret이 적힌 파일 생성
+chmod 000 /srv/practice/secret.txt            # 모든 권한 제거 (----------)
+cat /srv/practice/secret.txt                  # 파일 읽기 시도
+ls -l /srv/practice/secret.txt                # 원인 확인: 권한이 ---------- 인지
+chmod 644 /srv/practice/secret.txt            # 복구
+cat /srv/practice/secret.txt                  # 파일 읽기 시도
 ```
 ```text
 cat: /srv/practice/secret.txt: Permission denied
@@ -196,13 +196,13 @@ secret
 
 **실행 거부** (파일의 x 없음)
 ```bash
-printf '#!/bin/bash\nwhoami\n' > /srv/practice/run.sh
-chmod a-x /srv/practice/run.sh
-/srv/practice/run.sh
-echo $?
-chmod u+x /srv/practice/run.sh              # 복구
-/srv/practice/run.sh
-echo $?
+printf '#!/bin/bash\nwhoami\n' > /srv/practice/run.sh # 내 이름을 출력하는 2줄짜리 스크립트 생성 (\n은 줄바꿈)
+chmod a-x /srv/practice/run.sh                # 모두에게서 실행(x) 권한 제거
+/srv/practice/run.sh                          # 스크립트 실행
+echo $?                                       # 바로 앞 명령의 종료 코드 확인 (0 성공, 126 실행 권한 없음)
+chmod u+x /srv/practice/run.sh                # 복구
+/srv/practice/run.sh                          # 스크립트 실행
+echo $?                                       # 바로 앞 명령의 종료 코드 확인 (0 성공, 126 실행 권한 없음)
 ```
 ```text
 -bash: /srv/practice/run.sh: Permission denied
@@ -213,14 +213,14 @@ student
 
 **디렉토리 진입 거부** (디렉토리의 x 없음)
 ```bash
-mkdir /srv/practice/locked
-echo x > /srv/practice/locked/a.txt
-chmod 600 /srv/practice/locked
-cd /srv/practice/locked
-cat /srv/practice/locked/a.txt
-namei -l /srv/practice/locked/a.txt
-chmod 700 /srv/practice/locked              # 복구
-cd /srv/practice/locked && pwd
+mkdir /srv/practice/locked                    # 잠금 실험용 폴더 생성
+echo x > /srv/practice/locked/a.txt           # 폴더 안에 파일 하나 생성
+chmod 600 /srv/practice/locked                # 폴더에서 들어가기(x) 권한 제거 (rw-------)
+cd /srv/practice/locked                       # 폴더 안으로 들어가기 시도
+cat /srv/practice/locked/a.txt                # 폴더 안 파일 읽기 시도
+namei -l /srv/practice/locked/a.txt           # 경로의 모든 폴더 권한을 한 줄씩 보여 줌 → 막힌 곳 찾기
+chmod 700 /srv/practice/locked                # 복구
+cd /srv/practice/locked && pwd                # 들어간 뒤 현재 위치 출력
 ```
 ```text
 lab.sh: line 7: cd: /srv/practice/locked: Permission denied      ← 스크립트 안에서 실행해 앞에 lab.sh가 붙음
@@ -246,11 +246,11 @@ drw------- student student locked
 ### ④ 프로세스는 실행한 계정의 권한으로 돈다
 
 ```bash
-sleep 300 &                                 # 내 계정으로 실행
-sudo sleep 300 &                            # root로 실행
-ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'
-kill 205                                    # root의 sleep 종료 시도
-sudo kill 205
+sleep 300 &                                   # 내 계정으로 실행
+sudo sleep 300 &                              # root로 실행
+ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep' # 실행 중인 프로세스 중 sleep만 계정·번호와 함께 보기
+kill 205                                      # root의 sleep 종료 시도
+sudo kill 205                                 # 관리자 권한으로 종료 → 성공
 ```
 ```text
 USER                     PID    PPID COMMAND
