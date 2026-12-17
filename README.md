@@ -11,6 +11,7 @@
 |---|---|
 | [docs/checklist.md](docs/checklist.md) | 산출물 1: 계정과 권한 점검 체크리스트 |
 | [docs/failure-recovery.md](docs/failure-recovery.md) | 산출물 2: 권한 실패 3종 재현과 복구 |
+| [docs/practice-log.md](docs/practice-log.md) | 명령어를 한 줄씩 직접 입력하며 진행한 실습 기록 |
 | [scripts/lab.sh](scripts/lab.sh) | 실습 전체 명령어 스크립트 |
 | [lab-output.txt](lab-output.txt) | 스크립트 실행 출력 원문 |
 
