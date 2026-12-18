@@ -14,7 +14,7 @@
 | [docs/practice-log.md](docs/practice-log.md) | 명령어를 한 줄씩 직접 입력한 실습 기록 |
 | [scripts/lab.sh](scripts/lab.sh) / [lab-output.txt](lab-output.txt) | 전체 실습 스크립트와 실행 출력 |
 
-> 아래는 [실제 실행 로그](lab-output.txt)에서 고른 기록입니다. `$`로 시작하는 줄이 명령이고, 그 아래가 출력입니다. 출력이 없는 명령은 다음 명령으로 바로 이어집니다.
+> [실제 실행 로그](lab-output.txt)에서 고른 기록입니다. `#`은 설명, `$`는 실행한 명령입니다. 명령에 출력이 있으면 그 아래에 표시했습니다.
 
 ---
 
@@ -23,31 +23,42 @@
 ### 계정과 그룹 만들기
 
 ```console
+# devteam 그룹 만들기. 이미 있으면 그대로 둠.
 $ sudo groupadd -f devteam
+# 홈 폴더와 Bash 셸을 갖는 devuser 계정 만들기.
 $ sudo useradd -m -s /bin/bash devuser
+# 같은 방식으로 guestuser 계정 만들기.
 $ sudo useradd -m -s /bin/bash guestuser
+# devuser의 기존 그룹은 유지하고 devteam 추가.
 $ sudo usermod -aG devteam devuser
+# 현재 실습 계정 student도 devteam에 추가.
 $ sudo usermod -aG devteam student
 ```
 
 ### 계정별 소속과 실행 주체 확인
 
 ```console
+# devuser의 사용자 번호와 소속 그룹 확인.
 $ id devuser
 uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
 
+# guestuser가 devteam에 속하는지 확인.
 $ id guestuser
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 
+# devteam의 그룹 번호와 구성원 확인.
 $ getent group devteam
 devteam:x:1001:devuser,student
 
+# 지금 명령을 실행하는 계정 확인.
 $ whoami
 student
 
+# devuser 권한으로 whoami를 실행해 계정 확인.
 $ sudo -u devuser whoami
 devuser
 
+# guestuser 권한으로 whoami를 실행해 계정 확인.
 $ sudo -u guestuser whoami
 guestuser
 ```
@@ -67,11 +78,15 @@ guestuser
 ### 시도 1. 상위 디렉토리에 쓰기 권한이 있을 때
 
 ```console
+# hello를 담은 파일을 만들고 읽기 전용(444)으로 변경.
 $ echo hello > readonly.txt && chmod 444 readonly.txt
+# 파일이 읽기 전용인지 확인.
 $ ls -l readonly.txt
 -r--r--r-- 1 student student 6 Dec 17 17:16 readonly.txt
 
+# 읽기 전용 파일 삭제 시도. -f는 확인을 묻지 않음.
 $ rm -f readonly.txt
+# 파일이 실제로 사라졌는지 확인.
 $ ls -l readonly.txt
 ls: cannot access 'readonly.txt': No such file or directory
 ```
@@ -79,22 +94,30 @@ ls: cannot access 'readonly.txt': No such file or directory
 ### 시도 2. 상위 디렉토리의 쓰기 권한을 뺀 뒤
 
 ```console
+# 같은 읽기 전용 파일을 다시 만들기.
 $ echo hello > readonly.txt && chmod 444 readonly.txt
+# 상위 디렉토리 소유자의 쓰기 권한 제거.
 $ chmod u-w /srv/practice
+# 상위 디렉토리와 파일의 권한을 나란히 확인.
 $ ls -ld /srv/practice; ls -l readonly.txt
 dr-xr-xr-x 2 student student 4096 Dec 17 17:16 /srv/practice
 -r--r--r-- 1 student student 6 Dec 17 17:16 readonly.txt
 
+# 상위 디렉토리의 쓰기 권한이 없는 상태에서 삭제 시도.
 $ rm -f readonly.txt
 rm: cannot remove 'readonly.txt': Permission denied
 
+# 삭제가 거부돼 파일이 남았는지 확인.
 $ ls -l readonly.txt
 -r--r--r-- 1 student student 6 Dec 17 17:16 readonly.txt
 
+# 상위 디렉토리 소유자의 쓰기 권한 복구.
 $ chmod u+w /srv/practice
+# 디렉토리 소유자의 쓰기 권한이 돌아왔는지 확인.
 $ ls -ld /srv/practice
 drwxr-xr-x 2 student student 4096 Dec 17 17:16 /srv/practice
 
+# 실습용 읽기 전용 파일 정리.
 $ rm -f readonly.txt
 ```
 
@@ -105,10 +128,15 @@ $ rm -f readonly.txt
 ### 공유 폴더 만들고 권한 확인
 
 ```console
+# 실습 경로에 shared 디렉토리 만들기.
 $ mkdir -p /srv/practice/shared
+# shared 디렉토리의 소유 그룹을 devteam으로 변경.
 $ sudo chgrp devteam /srv/practice/shared
+# 팀원에게 접근을 허용하고, 새 파일도 devteam 그룹을 상속하게 설정.
 $ sudo chmod 2770 /srv/practice/shared
+# 다른 계정도 상위 경로를 통과할 수 있게 허용.
 $ chmod o+x /srv/practice
+# 상위 디렉토리와 shared의 권한 및 소유 그룹 확인.
 $ ls -ld /srv/practice /srv/practice/shared
 drwxr-xr-x 3 student student 4096 Dec 17 17:16 /srv/practice
 drwxrws--- 2 student devteam 4096 Dec 17 17:16 /srv/practice/shared
@@ -117,7 +145,9 @@ drwxrws--- 2 student devteam 4096 Dec 17 17:16 /srv/practice/shared
 ### 팀원 `devuser`: 파일 만들기·목록 보기·읽기 성공
 
 ```console
+# devuser 권한으로 공유 폴더에 memo.txt 만들기.
 $ sudo -u devuser bash -c 'echo memo > /srv/practice/shared/memo.txt'
+# devuser 로그인 셸에서 계정·파일 목록·파일 내용 확인.
 $ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'
 devuser
 total 4
@@ -128,12 +158,15 @@ memo
 ### 외부인 `guestuser`: 목록 보기·읽기·만들기 거부
 
 ```console
+# guestuser 권한으로 공유 폴더 목록 보기 시도.
 $ sudo -u guestuser ls /srv/practice/shared
 ls: cannot open directory '/srv/practice/shared': Permission denied
 
+# guestuser 권한으로 공유 파일 읽기 시도.
 $ sudo -u guestuser cat /srv/practice/shared/memo.txt
 cat: /srv/practice/shared/memo.txt: Permission denied
 
+# guestuser 권한으로 공유 폴더에 새 파일 만들기 시도.
 $ sudo -u guestuser touch /srv/practice/shared/memo2.txt
 touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 ```
@@ -159,16 +192,22 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 ### 4-1. 파일 읽기 거부 → 읽기 권한 복구
 
 ```console
+# 읽기 권한을 시험할 예제 파일 만들기.
 $ echo secret > /srv/practice/secret.txt
+# 파일의 읽기·쓰기·실행 권한을 모두 제거.
 $ chmod 000 /srv/practice/secret.txt
+# 읽기 권한이 없는 상태에서 파일 읽기 시도.
 $ cat /srv/practice/secret.txt
 cat: /srv/practice/secret.txt: Permission denied
 
+# 파일 권한과 소유자·그룹을 두 형식으로 확인.
 $ ls -l /srv/practice/secret.txt; stat -c '%A %U %G' /srv/practice/secret.txt
 ---------- 1 student student 7 Dec 17 17:16 /srv/practice/secret.txt
 ---------- student student
 
+# 소유자의 읽기·쓰기를 복구하고, 나머지에는 읽기만 허용.
 $ chmod 644 /srv/practice/secret.txt
+# 권한을 복구한 뒤 파일을 다시 읽어 확인.
 $ cat /srv/practice/secret.txt
 secret
 ```
@@ -176,22 +215,29 @@ secret
 ### 4-2. 파일 실행 거부 → 실행 권한 복구
 
 ```console
+# 실행 파일에 어떤 명령이 들어 있는지 확인.
 $ cat /srv/practice/run.sh
 #!/bin/bash
 whoami
 
+# 실행 권한을 부여한 뒤 스크립트를 한 번 실행.
 $ chmod 755 /srv/practice/run.sh && /srv/practice/run.sh
 student
 
+# 모든 계정의 실행 권한 제거.
 $ chmod a-x /srv/practice/run.sh
+# 실행을 시도하고 직전 명령의 종료 코드를 출력.
 $ /srv/practice/run.sh; echo "exit code: $?"
 lab.sh: line 7: /srv/practice/run.sh: Permission denied
 exit code: 126
 
+# 실행 권한이 제거된 파일 모드 확인.
 $ ls -l /srv/practice/run.sh
 -rw-r--r-- 1 student student 19 Dec 17 17:16 /srv/practice/run.sh
 
+# 파일 소유자에게만 실행 권한 다시 부여.
 $ chmod u+x /srv/practice/run.sh
+# 스크립트를 다시 실행해 출력과 성공 코드 확인.
 $ /srv/practice/run.sh; echo "exit code: $?"
 student
 exit code: 0
@@ -200,14 +246,19 @@ exit code: 0
 ### 4-3. 디렉토리 진입 거부 → 디렉토리 진입 권한 복구
 
 ```console
+# 진입 권한을 시험할 디렉토리와 예제 파일 만들기.
 $ mkdir -p /srv/practice/locked && echo x > /srv/practice/locked/a.txt
+# 디렉토리의 진입 권한(x)을 모두 제거.
 $ chmod 600 /srv/practice/locked
+# 진입 권한이 없는 디렉토리로 이동 시도.
 $ cd /srv/practice/locked
 lab.sh: line 7: cd: /srv/practice/locked: Permission denied
 
+# 진입 권한이 막힌 디렉토리의 파일 읽기 시도.
 $ cat /srv/practice/locked/a.txt
 cat: /srv/practice/locked/a.txt: Permission denied
 
+# 디렉토리 모드와 경로 각 단계의 접근 권한 확인.
 $ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt
 drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
 f: /srv/practice/locked/a.txt
@@ -217,7 +268,9 @@ drwxr-xr-x student student practice
 drw------- student student locked
                            a.txt - Permission denied
 
+# 디렉토리 소유자에게만 읽기·쓰기·진입 권한 부여.
 $ chmod 700 /srv/practice/locked
+# 디렉토리에 다시 들어가 현재 위치로 성공 여부 확인.
 $ cd /srv/practice/locked && pwd
 /srv/practice/locked
 ```
@@ -225,9 +278,11 @@ $ cd /srv/practice/locked && pwd
 ### 4-4. 외부 계정의 공유 파일 읽기 거부
 
 ```console
+# 그룹에 속하지 않은 guestuser로 공유 파일 읽기 시도.
 $ sudo -u guestuser cat /srv/practice/shared/memo.txt
 cat: /srv/practice/shared/memo.txt: Permission denied
 
+# 경로를 따라가며 shared의 그룹과 권한 확인.
 $ namei -l /srv/practice/shared/memo.txt
 f: /srv/practice/shared/memo.txt
 drwxr-xr-x root    root    /
@@ -236,6 +291,7 @@ drwxr-xr-x student student practice
 drwxrws--- student devteam shared
 -rw-rw-r-- devuser devteam memo.txt
 
+# guestuser가 devteam 소속이 아닌지 확인.
 $ id guestuser
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 ```
@@ -251,6 +307,7 @@ uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 ### 실행 계정 확인
 
 ```console
+# sleep 프로세스의 실행 계정·PID·부모 PID 확인.
 $ ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'
 USER                     PID    PPID COMMAND
 student                  201      41 sleep
@@ -260,11 +317,15 @@ root                     205     204 sleep
 ### 일반 계정과 관리자의 종료 결과 비교
 
 ```console
+# 일반 계정으로 root가 실행한 실습용 sleep 종료 시도.
 $ kill 205
 lab.sh: line 7: kill: (205) - Operation not permitted
 
+# 일반 계정으로 자기 실습용 sleep 종료.
 $ kill 201
+# 관리자 권한으로 root의 실습용 sleep 종료.
 $ sudo kill 205
+# 종료 후 sleep 프로세스가 남았는지 확인.
 $ ps -eo user:20,pid,comm | grep sleep
 ```
 
