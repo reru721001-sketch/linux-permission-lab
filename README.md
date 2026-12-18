@@ -20,6 +20,32 @@
 
 ## 목표 1. 계정을 만들고 전환한 뒤, 실행 주체를 확인한다
 
+**설명 포인트.** `groupadd`로 팀 그룹을 만들고, `useradd`로 사용자 계정을 만들어요. `usermod -aG`는 기존 그룹을 유지하면서 새 그룹을 추가해요. `id`는 계정의 그룹을, `whoami`는 지금 명령을 실행하는 계정을 알려줘요.
+
+```console
+# 그룹과 두 계정 만들기
+$ sudo groupadd -f devteam
+$ sudo useradd -m -s /bin/bash devuser
+$ sudo useradd -m -s /bin/bash guestuser
+# devuser를 devteam에 추가
+$ sudo usermod -aG devteam devuser
+
+# 두 사용자의 그룹 확인
+$ id devuser
+uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
+$ id guestuser
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+
+# student에서 devuser로 전환해 whoami 실행
+$ whoami
+student
+$ sudo su - devuser -c whoami
+devuser
+```
+
+<details>
+<summary>이 목표의 상세 실습 명령과 출력 보기</summary>
+
 ### 계정과 그룹 만들기
 
 ```console
@@ -66,7 +92,33 @@ guestuser
 - `id`와 `getent group`으로 그룹 소속을 확인합니다. 실습 계정 `student`와 `devuser`는 `devteam`에 속하고, `guestuser`는 속하지 않습니다.
 - `whoami`로 명령을 실행하는 계정을 확인합니다. `sudo -u devuser whoami`의 출력은 `devuser`입니다. 로그인 셸로 직접 전환한 과정은 [직접 실습 기록](docs/practice-log.md)에서 볼 수 있습니다.
 
+</details>
+
 ## 목표 2. 파일과 디렉토리에서 rwx가 결정하는 것
+
+**설명 포인트.** 같은 `rwx`라도 파일과 디렉토리에서 의미가 달라요.
+
+| 권한 | 파일 | 디렉토리 |
+|---|---|---|
+| `r` | 내용 읽기 | 이름 목록 보기 |
+| `w` | 내용 수정 | 항목 만들기·삭제·이름 바꾸기 (일반적으로 `x`도 필요) |
+| `x` | 실행 | 경로를 통과하거나 안으로 들어가기 |
+
+파일은 두 번 모두 `444`였어요. 첫 번째엔 상위 디렉토리에 `w`가 있어 삭제됐고, 두 번째엔 그 `w`를 빼자 삭제가 거부됐어요.
+
+```console
+# 1차 삭제 후: 파일이 사라짐
+$ ls -l readonly.txt
+ls: cannot access 'readonly.txt': No such file or directory
+
+# 파일을 다시 만든 뒤 상위 디렉토리의 쓰기 권한을 빼고 삭제 시도
+$ chmod u-w /srv/practice
+$ rm -f readonly.txt
+rm: cannot remove 'readonly.txt': Permission denied
+```
+
+<details>
+<summary>이 목표의 상세 실습 명령과 출력 보기</summary>
 
 | 대상 | r | w | x | 실습 값 |
 |---|---|---|---|---|
@@ -123,7 +175,31 @@ $ rm -f readonly.txt
 
 두 번 모두 파일 자체는 읽기 전용(`444`)이었습니다. 차이는 **상위 디렉토리의 쓰기 권한**입니다. 첫 번째는 `rm`이 성공하고 파일이 사라졌고, 두 번째는 `Permission denied`가 나오고 파일이 남았습니다.
 
+</details>
+
 ## 목표 3. 그룹 경계를 만들고, 어느 자리가 거부를 만드는지 설명한다
+
+**설명 포인트.** `2770`에서 앞의 `2`는 새 파일이 디렉토리의 그룹을 상속하게 하는 setgid예요. 뒤의 `770`은 **소유자 `rwx` / 그룹 `rwx` / 기타 `---`**예요. 이 실습에서 `devuser`는 소유자가 아니지만 `devteam` 소속이라 그룹 권한을 받아요. `guestuser`는 소유자도 그룹원도 아니라 **기타의 `---`**가 적용돼 거부돼요.
+
+```console
+# 공유 폴더의 그룹을 바꾸고 권한 지정
+$ sudo chgrp devteam /srv/practice/shared
+$ sudo chmod 2770 /srv/practice/shared
+
+# 팀원은 파일을 읽을 수 있음
+$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'
+devuser
+total 4
+-rw-rw-r-- 1 devuser devteam 5 Dec 17 17:16 memo.txt
+memo
+
+# 그룹 외부인은 같은 파일 읽기가 거부됨
+$ sudo -u guestuser cat /srv/practice/shared/memo.txt
+cat: /srv/practice/shared/memo.txt: Permission denied
+```
+
+<details>
+<summary>이 목표의 상세 실습 명령과 출력 보기</summary>
 
 ### 공유 폴더 만들고 권한 확인
 
@@ -178,7 +254,37 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 
 권한 검사는 **주인 → 그룹 → 기타** 순서로 처음 맞는 자리 하나만 봅니다. `guestuser`에는 기타 자리 `---`가 적용됐습니다.
 
+</details>
+
 ## 목표 4. 같은 거부 메시지라도 원인이 다르다
+
+**설명 포인트.** `Permission denied`만 보고 원인을 단정하면 안 돼요. `id`로 **실행 계정과 소속 그룹**, `namei -l`로 **경로에 있는 디렉토리들의 권한**, `ls -l`로 **파일 자체의 권한**을 확인해요.
+
+| 거부된 동작 | 확인 방법 | 실제 원인 |
+|---|---|---|
+| `secret.txt` 읽기 | `ls -l` | 파일에 읽기 권한 `r`이 없음 |
+| `run.sh` 실행 | `ls -l`, `echo $?` | 파일에 실행 권한 `x`가 없음. 종료 코드 `126` |
+| `locked/a.txt` 읽기 | `namei -l` | 상위 디렉토리 `locked`에 진입 권한 `x`가 없음 |
+| `guestuser`의 공유 파일 읽기 | `id guestuser`, `namei -l` | 공유 디렉토리에서 적용되는 기타 권한이 `---` |
+
+```console
+# 파일을 읽으려다 거부됨
+$ cat /srv/practice/locked/a.txt
+cat: /srv/practice/locked/a.txt: Permission denied
+
+# 파일까지 가는 도중 locked에서 막혔는지 확인
+$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt
+drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
+f: /srv/practice/locked/a.txt
+drwxr-xr-x root    root    /
+drwxr-xr-x root    root    srv
+drwxr-xr-x student student practice
+drw------- student student locked
+                           a.txt - Permission denied
+```
+
+<details>
+<summary>이 목표의 상세 실습 명령과 출력 보기</summary>
 
 네 경우 모두 메시지는 `Permission denied`였지만 원인은 달랐습니다.
 
@@ -300,7 +406,32 @@ uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 
 같은 `Permission denied`라도 `id`로 **누가** 실행했는지, `namei -l`로 **경로의 어디**에서 막혔는지, `ls -l`로 **파일 자체**의 권한을 구분할 수 있습니다.
 
+</details>
+
 ## 목표 5. 프로세스 실행 계정을 확인하는 이유와 sudo 범위
+
+**설명 포인트.** 같은 `sleep`을 실행해도, **어느 계정이 실행했느냐**에 따라 다른 계정이 그 프로세스를 종료할 수 있는지가 달라져요. `ps`에서 USER와 PID를 확인한 뒤, 내 프로세스는 일반 권한으로 종료해요. 이 실습에서 `sudo`는 계정·그룹 관리, 시스템 경로에 실습 폴더를 만드는 등 관리자 권한이 필요한 단계와 root 소유 실습 프로세스를 종료할 때만 써요. 모든 명령에 붙이는 게 아니에요.
+
+```console
+# 같은 sleep이라도 실행 계정이 다름
+$ ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'
+USER                     PID    PPID COMMAND
+student                  201      41 sleep
+root                     205     204 sleep
+
+# root 소유 프로세스는 일반 계정으로 종료할 수 없음
+$ kill 205
+lab.sh: line 7: kill: (205) - Operation not permitted
+
+# 내 실습용 프로세스는 일반 권한, root의 것은 관리자 권한
+$ kill 201
+$ sudo kill 205
+```
+
+> PID 숫자는 그때의 출력입니다. 다시 실습할 땐 숫자를 복사하지 말고 본인이 띄운 프로세스의 PID를 확인하세요.
+
+<details>
+<summary>이 목표의 상세 실습 명령과 출력 보기</summary>
 
 아래 PID는 실행 당시 값입니다. 직접 실습할 때는 같은 숫자를 복사하지 말고, 본인이 띄운 `sleep`의 PID를 `ps`로 확인합니다.
 
@@ -330,6 +461,8 @@ $ ps -eo user:20,pid,comm | grep sleep
 ```
 
 `student`는 자기 프로세스(201)를 종료할 수 있지만, `root` 프로세스(205)를 일반 권한으로 종료하면 `Operation not permitted`가 나옵니다. 종료 후 마지막 확인 명령에는 `sleep`이 출력되지 않았습니다.
+
+</details>
 
 ---
 
