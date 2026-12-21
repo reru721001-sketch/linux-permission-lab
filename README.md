@@ -286,26 +286,61 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 
 </details>
 
-## 목표 4. 권한 거부 원인 분석과 복구
+## 목표 4. 같은 권한 오류, 원인은 세 가지
 
-이번에는 파일 읽기, 스크립트 실행, 디렉토리 진입을 각각 막아 봤습니다. 세 경우 모두 `Permission denied`가 나왔습니다.
+세 번 모두 `Permission denied`, 즉 권한이 거부됐다는 메시지가 나왔습니다. 어디서 막혔는지 하나씩 보겠습니다.
 
-| 실패한 동작 | 원인 | 복구 명령 |
-|---|---|---|
-| `secret.txt` 읽기 | 파일 읽기 권한 없음 | `chmod 644 secret.txt` |
-| `run.sh` 실행 | 파일 실행 권한 없음 | `chmod u+x run.sh` |
-| `locked/a.txt` 읽기 | `locked` 진입 권한 없음 | `chmod 700 locked` |
-
-앞의 두 경우는 `ls -l`로 파일 권한을 확인했습니다. 마지막 경우는 `namei -l`로 경로를 따라가 봤습니다.
+### ① 파일을 읽을 수 없을 때
 
 ```console
-$ cat /srv/practice/locked/a.txt                                    # 잠긴 폴더 안의 파일 읽기 시도
+$ cat /srv/practice/secret.txt  # 파일 읽기
+cat: /srv/practice/secret.txt: Permission denied
+
+$ ls -l /srv/practice/secret.txt  # -l 권한과 소유자 확인
+---------- 1 student student 7 Dec 17 17:16 /srv/practice/secret.txt
+```
+
+맨 앞에 긴 줄표만 보입니다. **읽기 권한인 `r`이 없어서** 파일을 열 수 없었습니다.
+
+```console
+$ chmod 644 /srv/practice/secret.txt  # 소유자는 읽기·쓰기, 나머지는 읽기 허용
+$ cat /srv/practice/secret.txt  # 다시 읽기
+secret
+```
+
+권한을 복구하니 파일 내용인 `secret`이 보입니다.
+
+### ② 스크립트를 실행할 수 없을 때
+
+```console
+$ /srv/practice/run.sh  # 스크립트 실행
+lab.sh: line 7: /srv/practice/run.sh: Permission denied
+
+$ ls -l /srv/practice/run.sh  # -l 권한과 소유자 확인
+-rw-r--r-- 1 student student 19 Dec 17 17:16 /srv/practice/run.sh
+```
+
+이번엔 읽기 권한은 있지만 **실행 권한인 `x`가 없습니다.** 그래서 소유자에게 실행 권한을 추가했습니다.
+
+```console
+$ chmod u+x /srv/practice/run.sh  # u 소유자, +x 실행 권한 추가
+$ /srv/practice/run.sh  # 다시 실행
+student
+```
+
+스크립트가 정상적으로 실행돼서 현재 계정 이름인 `student`가 나왔습니다.
+
+### ③ 폴더 안의 파일에 접근할 수 없을 때
+
+```console
+$ cat /srv/practice/locked/a.txt  # 폴더 안의 파일 읽기
 cat: /srv/practice/locked/a.txt: Permission denied
+```
 
-$ ls -ld /srv/practice/locked  # 폴더 자체(-d)의 상세 정보(-l) 확인
-drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
+이번에는 파일까지 가는 길에 어느 폴더에서 막혔는지 확인했습니다.
 
-$ namei -l /srv/practice/locked/a.txt  # 경로별 권한과 소유자 확인(-l)
+```console
+$ namei -l /srv/practice/locked/a.txt  # -l 경로별 권한과 소유자 확인
 f: /srv/practice/locked/a.txt
 drwxr-xr-x root    root    /
 drwxr-xr-x root    root    srv
@@ -314,7 +349,18 @@ drw------- student student locked
                            a.txt - Permission denied
 ```
 
-`locked` 줄을 보면 진입에 필요한 `x`가 없습니다. 이렇게 같은 오류라도 어디에서 막혔는지 확인한 뒤, 표에 나온 명령으로 권한을 복구했습니다.
+위에서부터 보면 `practice`까지는 `x`가 있는데 `locked`에서 사라집니다. **폴더에서 `x`는 안으로 들어갈 수 있는 권한입니다.**
+
+```console
+$ chmod 700 /srv/practice/locked  # 소유자에게만 읽기·쓰기·진입 허용
+$ cd /srv/practice/locked  # 폴더에 다시 들어가기
+$ pwd  # 현재 위치 확인
+/srv/practice/locked
+```
+
+현재 위치가 `/srv/practice/locked`로 나왔습니다. 이제 폴더에 들어갈 수 있습니다.
+
+세 사례를 통해 권한 오류가 나면 파일 자체의 권한과 파일까지 가는 경로의 권한을 함께 확인해야 한다는 걸 배웠습니다.
 
 <details>
 <summary>이 목표의 상세 실습 명령과 출력 보기</summary>
