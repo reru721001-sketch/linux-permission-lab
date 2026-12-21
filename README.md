@@ -14,7 +14,7 @@
 | [docs/practice-log.md](docs/practice-log.md) | 명령어를 한 줄씩 직접 입력한 실습 기록 |
 | [scripts/lab.sh](scripts/lab.sh) / [lab-output.txt](lab-output.txt) | 전체 실습 스크립트와 실행 출력 |
 
-> [실제 실행 로그](lab-output.txt)에서 고른 기록입니다. `#`은 설명, `$`는 실행한 명령입니다. 명령에 출력이 있으면 그 아래에 표시했습니다.
+> [실제 실행 로그](lab-output.txt)에서 고른 기록입니다. 함께 실행한 명령은 출력과 짝지어 나눴습니다. 출력이 없는 명령도 있습니다. `#`은 설명, `$`는 실행한 명령입니다. 명령에 출력이 있으면 그 아래에 표시했습니다.
 
 ---
 
@@ -113,7 +113,8 @@ guestuser
 그럼 읽기 전용 파일도 삭제할 수 있을까요? 파일 권한을 `444`로 설정하고 삭제해 봤습니다.
 
 ```console
-$ echo hello > readonly.txt && chmod 444 readonly.txt  # hello를 저장하고 파일을 읽기 전용으로 설정
+$ echo hello > readonly.txt  # 파일에 hello 저장
+$ chmod 444 readonly.txt     # 모두에게 읽기만 허용
 $ rm -f readonly.txt                                   # 파일 삭제 (-f 확인 질문 생략, 없는 파일 무시)
 $ ls -l readonly.txt                                   # 삭제 여부 확인 (-l 파일 정보 자세히 표시)
 ls: cannot access 'readonly.txt': No such file or directory
@@ -122,7 +123,8 @@ ls: cannot access 'readonly.txt': No such file or directory
 삭제 후 `ls`로 확인하니 파일이 사라졌습니다. 이번에는 같은 파일을 다시 만들고 상위 디렉토리의 쓰기 권한만 뺐습니다.
 
 ```console
-$ echo hello > readonly.txt && chmod 444 readonly.txt  # 같은 읽기 전용 파일을 다시 생성
+$ echo hello > readonly.txt  # 파일에 hello 저장
+$ chmod 444 readonly.txt     # 모두에게 읽기만 허용
 $ chmod u-w /srv/practice                              # 상위 폴더의 쓰기 권한 제거 (u 소유자, -w 쓰기 권한 제거)
 $ rm -f readonly.txt                                   # 삭제 재시도 (-f 확인 질문 생략, 없는 파일 무시)
 rm: cannot remove 'readonly.txt': Permission denied
@@ -144,7 +146,8 @@ rm: cannot remove 'readonly.txt': Permission denied
 
 ```console
 # hello를 담은 파일을 만들고 읽기 전용(444)으로 변경.
-$ echo hello > readonly.txt && chmod 444 readonly.txt
+$ echo hello > readonly.txt  # 파일에 hello 저장
+$ chmod 444 readonly.txt     # 모두에게 읽기만 허용
 # 파일이 읽기 전용인지 확인.
 $ ls -l readonly.txt
 -r--r--r-- 1 student student 6 Dec 17 17:16 readonly.txt
@@ -160,12 +163,15 @@ ls: cannot access 'readonly.txt': No such file or directory
 
 ```console
 # 같은 읽기 전용 파일을 다시 만들기.
-$ echo hello > readonly.txt && chmod 444 readonly.txt
+$ echo hello > readonly.txt  # 파일에 hello 저장
+$ chmod 444 readonly.txt     # 모두에게 읽기만 허용
 # 상위 디렉토리 소유자의 쓰기 권한 제거.
 $ chmod u-w /srv/practice
 # 상위 디렉토리와 파일의 권한을 나란히 확인.
-$ ls -ld /srv/practice; ls -l readonly.txt
+$ ls -ld /srv/practice  # 폴더 자체(-d)의 상세 정보(-l) 확인
 dr-xr-xr-x 2 student student 4096 Dec 17 17:16 /srv/practice
+
+$ ls -l readonly.txt  # 파일 상세 정보(-l) 확인
 -r--r--r-- 1 student student 6 Dec 17 17:16 readonly.txt
 
 # 상위 디렉토리의 쓰기 권한이 없는 상태에서 삭제 시도.
@@ -202,10 +208,14 @@ $ sudo chmod 2770 /srv/practice/shared     # 그룹 상속 설정 및 소유자�
 `chgrp`로 폴더의 소유 그룹을 바꿨습니다. `2770`의 앞자리 2는 새 파일이 폴더의 그룹을 물려받게 합니다. 뒤의 770은 소유자와 그룹에 모든 권한을 주고 외부인의 접근을 막습니다.
 
 ```console
-$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'  # 팀원으로 메모 확인 (- 로그인 환경, -c 명령 실행, -l 상세 목록)
+$ sudo su - devuser -c 'whoami'  # 로그인 환경(-)에서 명령 실행(-c)
 devuser
+
+$ sudo su - devuser -c 'ls -l /srv/practice/shared'  # -l 파일 권한과 소유자 확인
 total 4
 -rw-rw-r-- 1 devuser devteam 5 Dec 17 17:16 memo.txt
+
+$ sudo su - devuser -c 'cat /srv/practice/shared/memo.txt'  # 메모 내용 확인
 memo
 
 $ sudo -u guestuser cat /srv/practice/shared/memo.txt                                           # 외부인으로 메모 읽기 시도 (-u 실행할 사용자 지정)
@@ -240,10 +250,14 @@ drwxrws--- 2 student devteam 4096 Dec 17 17:16 /srv/practice/shared
 # devuser 권한으로 공유 폴더에 memo.txt 만들기.
 $ sudo -u devuser bash -c 'echo memo > /srv/practice/shared/memo.txt'
 # devuser 로그인 셸에서 계정·파일 목록·파일 내용 확인.
-$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'
+$ sudo su - devuser -c 'whoami'  # 로그인 환경(-)에서 명령 실행(-c)
 devuser
+
+$ sudo su - devuser -c 'ls -l /srv/practice/shared'  # -l 파일 권한과 소유자 확인
 total 4
 -rw-rw-r-- 1 devuser devteam 5 Dec 17 17:16 memo.txt
+
+$ sudo su - devuser -c 'cat /srv/practice/shared/memo.txt'  # 메모 내용 확인
 memo
 ```
 
@@ -288,8 +302,10 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 $ cat /srv/practice/locked/a.txt                                    # 잠긴 폴더 안의 파일 읽기 시도
 cat: /srv/practice/locked/a.txt: Permission denied
 
-$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt  # 경로별 권한 확인 (ls -l 상세 정보, -d 폴더 자체, namei -l 경로별 소유자와 권한)
+$ ls -ld /srv/practice/locked  # 폴더 자체(-d)의 상세 정보(-l) 확인
 drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
+
+$ namei -l /srv/practice/locked/a.txt  # 경로별 권한과 소유자 확인(-l)
 f: /srv/practice/locked/a.txt
 drwxr-xr-x root    root    /
 drwxr-xr-x root    root    srv
@@ -324,8 +340,10 @@ $ cat /srv/practice/secret.txt
 cat: /srv/practice/secret.txt: Permission denied
 
 # 파일 권한과 소유자·그룹을 두 형식으로 확인.
-$ ls -l /srv/practice/secret.txt; stat -c '%A %U %G' /srv/practice/secret.txt
+$ ls -l /srv/practice/secret.txt  # 파일 상세 정보(-l) 확인
 ---------- 1 student student 7 Dec 17 17:16 /srv/practice/secret.txt
+
+$ stat -c '%A %U %G' /srv/practice/secret.txt  # 권한과 소유자, 그룹만 지정해 출력(-c)
 ---------- student student
 
 # 소유자의 읽기·쓰기를 복구하고, 나머지에는 읽기만 허용.
@@ -344,14 +362,17 @@ $ cat /srv/practice/run.sh
 whoami
 
 # 실행 권한을 부여한 뒤 스크립트를 한 번 실행.
-$ chmod 755 /srv/practice/run.sh && /srv/practice/run.sh
+$ chmod 755 /srv/practice/run.sh
+$ /srv/practice/run.sh
 student
 
 # 모든 계정의 실행 권한 제거.
 $ chmod a-x /srv/practice/run.sh
 # 실행을 시도하고 직전 명령의 종료 코드를 출력.
-$ /srv/practice/run.sh; echo "exit code: $?"
+$ /srv/practice/run.sh
 lab.sh: line 7: /srv/practice/run.sh: Permission denied
+
+$ echo "exit code: $?"  # 직전 명령의 종료 코드 확인
 exit code: 126
 
 # 실행 권한이 제거된 파일 모드 확인.
@@ -361,8 +382,10 @@ $ ls -l /srv/practice/run.sh
 # 파일 소유자에게만 실행 권한 다시 부여.
 $ chmod u+x /srv/practice/run.sh
 # 스크립트를 다시 실행해 출력과 성공 코드 확인.
-$ /srv/practice/run.sh; echo "exit code: $?"
+$ /srv/practice/run.sh  # 스크립트 실행
 student
+
+$ echo "exit code: $?"  # 직전 명령의 종료 코드 확인
 exit code: 0
 ```
 
@@ -370,7 +393,8 @@ exit code: 0
 
 ```console
 # 진입 권한을 시험할 디렉토리와 예제 파일 만들기.
-$ mkdir -p /srv/practice/locked && echo x > /srv/practice/locked/a.txt
+$ mkdir -p /srv/practice/locked
+$ echo x > /srv/practice/locked/a.txt
 # 디렉토리의 진입 권한(x)을 모두 제거.
 $ chmod 600 /srv/practice/locked
 # 진입 권한이 없는 디렉토리로 이동 시도.
@@ -382,8 +406,10 @@ $ cat /srv/practice/locked/a.txt
 cat: /srv/practice/locked/a.txt: Permission denied
 
 # 디렉토리 모드와 경로 각 단계의 접근 권한 확인.
-$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt
+$ ls -ld /srv/practice/locked  # 폴더 자체(-d)의 상세 정보(-l) 확인
 drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
+
+$ namei -l /srv/practice/locked/a.txt  # 경로별 권한과 소유자 확인(-l)
 f: /srv/practice/locked/a.txt
 drwxr-xr-x root    root    /
 drwxr-xr-x root    root    srv
@@ -394,7 +420,8 @@ drw------- student student locked
 # 디렉토리 소유자에게만 읽기·쓰기·진입 권한 부여.
 $ chmod 700 /srv/practice/locked
 # 디렉토리에 다시 들어가 현재 위치로 성공 여부 확인.
-$ cd /srv/practice/locked && pwd
+$ cd /srv/practice/locked
+$ pwd
 /srv/practice/locked
 ```
 
