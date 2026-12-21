@@ -23,27 +23,27 @@
 먼저 팀원과 외부인의 권한을 비교하기 위해 그룹 하나와 계정 두 개를 만들었습니다.
 
 ```console
-$ sudo groupadd -f devteam
-$ sudo useradd -m -s /bin/bash devuser
-$ sudo useradd -m -s /bin/bash guestuser
-$ sudo usermod -aG devteam devuser
+$ sudo groupadd -f devteam                # devteam 그룹 생성 (이미 있으면 유지)
+$ sudo useradd -m -s /bin/bash devuser    # 홈 디렉토리와 Bash 셸을 갖는 팀원 계정 생성
+$ sudo useradd -m -s /bin/bash guestuser  # 홈 디렉토리와 Bash 셸을 갖는 외부인 계정 생성
+$ sudo usermod -aG devteam devuser        # 기존 그룹을 유지하며 devuser를 devteam에 추가
 ```
 
 두 계정 중 `devuser`만 `devteam`에 추가했습니다. `id`로 확인해 보겠습니다.
 
 ```console
-$ id devuser
+$ id devuser    # 팀원의 사용자 번호와 소속 그룹 확인
 uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
-$ id guestuser
+$ id guestuser  # 외부인의 사용자 번호와 소속 그룹 확인
 uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 ```
 
 출력 맨 뒤를 보면 `devuser`에만 `devteam`이 표시됩니다.
 
 ```console
-$ whoami
+$ whoami                       # 현재 명령을 실행하는 계정 확인
 student
-$ sudo su - devuser -c whoami
+$ sudo su - devuser -c whoami  # devuser로 전환해 계정 이름 확인
 devuser
 ```
 
@@ -113,18 +113,18 @@ guestuser
 그럼 읽기 전용 파일도 삭제할 수 있을까요? 파일 권한을 `444`로 설정하고 삭제해 봤습니다.
 
 ```console
-$ echo hello > readonly.txt && chmod 444 readonly.txt
-$ rm -f readonly.txt
-$ ls -l readonly.txt
+$ echo hello > readonly.txt && chmod 444 readonly.txt  # hello를 저장하고 파일을 읽기 전용으로 설정
+$ rm -f readonly.txt                                   # 확인 질문 없이 파일 삭제
+$ ls -l readonly.txt                                   # 파일이 삭제됐는지 확인
 ls: cannot access 'readonly.txt': No such file or directory
 ```
 
 삭제 후 `ls`로 확인하니 파일이 사라졌습니다. 이번에는 같은 파일을 다시 만들고 상위 디렉토리의 쓰기 권한만 뺐습니다.
 
 ```console
-$ echo hello > readonly.txt && chmod 444 readonly.txt
-$ chmod u-w /srv/practice
-$ rm -f readonly.txt
+$ echo hello > readonly.txt && chmod 444 readonly.txt  # 같은 읽기 전용 파일을 다시 생성
+$ chmod u-w /srv/practice                              # 상위 디렉토리 소유자의 쓰기 권한 제거
+$ rm -f readonly.txt                                   # 같은 파일 삭제 재시도
 rm: cannot remove 'readonly.txt': Permission denied
 ```
 
@@ -195,20 +195,20 @@ $ rm -f readonly.txt
 이번에는 개발팀만 사용할 공유 폴더를 만들었습니다.
 
 ```console
-$ sudo chgrp devteam /srv/practice/shared
-$ sudo chmod 2770 /srv/practice/shared
+$ sudo chgrp devteam /srv/practice/shared  # 공유 폴더의 소유 그룹을 devteam으로 변경
+$ sudo chmod 2770 /srv/practice/shared     # 그룹 상속 설정 및 소유자와 그룹만 접근 허용
 ```
 
 `chgrp`로 폴더의 소유 그룹을 바꿨습니다. `2770`의 앞자리 2는 새 파일이 폴더의 그룹을 물려받게 합니다. 뒤의 770은 소유자와 그룹에 모든 권한을 주고 외부인의 접근을 막습니다.
 
 ```console
-$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'
+$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'  # 팀원으로 계정과 파일 목록, 메모 내용 확인
 devuser
 total 4
 -rw-rw-r-- 1 devuser devteam 5 Dec 17 17:16 memo.txt
 memo
 
-$ sudo -u guestuser cat /srv/practice/shared/memo.txt
+$ sudo -u guestuser cat /srv/practice/shared/memo.txt                                           # 외부인으로 메모 읽기 시도
 cat: /srv/practice/shared/memo.txt: Permission denied
 ```
 
@@ -285,10 +285,10 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 앞의 두 경우는 `ls -l`로 파일 권한을 확인했습니다. 마지막 경우는 `namei -l`로 경로를 따라가 봤습니다.
 
 ```console
-$ cat /srv/practice/locked/a.txt
+$ cat /srv/practice/locked/a.txt                                    # 잠긴 폴더 안의 파일 읽기 시도
 cat: /srv/practice/locked/a.txt: Permission denied
 
-$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt
+$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt  # 폴더와 경로 각 단계의 권한 확인
 drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
 f: /srv/practice/locked/a.txt
 drwxr-xr-x root    root    /
@@ -430,7 +430,7 @@ uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 마지막으로 `ps`로 두 `sleep` 프로세스의 실행 계정과 프로세스 번호인 PID를 확인했습니다.
 
 ```console
-$ ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'
+$ ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'  # sleep 프로세스의 실행 계정과 PID, 부모 PID 확인
 USER                     PID    PPID COMMAND
 student                  201      41 sleep
 root                     205     204 sleep
@@ -439,15 +439,15 @@ root                     205     204 sleep
 201은 `student`가, 205는 `root`가 실행했습니다. 먼저 일반 계정으로 205를 종료해 봤습니다.
 
 ```console
-$ kill 205
+$ kill 205  # 일반 계정으로 root 프로세스 종료 시도
 lab.sh: line 7: kill: (205) - Operation not permitted
 ```
 
 권한이 없어 거부됐습니다. 그래서 제 프로세스는 `kill`로 종료하고, `root`의 실습용 프로세스를 종료할 때만 `sudo`를 붙였습니다.
 
 ```console
-$ kill 201
-$ sudo kill 205
+$ kill 201       # 내 실습 프로세스 종료
+$ sudo kill 205  # 관리자 권한으로 root의 실습 프로세스 종료
 ```
 
 다시 실습할 때는 PID가 달라질 수 있으니 `ps`로 직접 실행한 프로세스의 번호를 먼저 확인합니다.
