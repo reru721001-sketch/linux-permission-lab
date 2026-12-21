@@ -23,10 +23,10 @@
 먼저 팀원과 외부인의 권한을 비교하기 위해 그룹 하나와 계정 두 개를 만들었습니다.
 
 ```console
-$ sudo groupadd -f devteam                # devteam 그룹 생성 (이미 있으면 유지)
-$ sudo useradd -m -s /bin/bash devuser    # 홈 디렉토리와 Bash 셸을 갖는 팀원 계정 생성
-$ sudo useradd -m -s /bin/bash guestuser  # 홈 디렉토리와 Bash 셸을 갖는 외부인 계정 생성
-$ sudo usermod -aG devteam devuser        # 기존 그룹을 유지하며 devuser를 devteam에 추가
+$ sudo groupadd -f devteam                # 그룹 생성 (-f 이미 있으면 오류 없이 넘어감)
+$ sudo useradd -m -s /bin/bash devuser    # 팀원 계정 생성 (-m 홈 디렉토리 생성, -s 로그인 셸 지정)
+$ sudo useradd -m -s /bin/bash guestuser  # 외부인 계정 생성 (-m 홈 디렉토리 생성, -s 로그인 셸 지정)
+$ sudo usermod -aG devteam devuser        # devteam에 추가 (-a 기존 소속 유지하며 추가, -G 보조 그룹 지정)
 ```
 
 두 계정 중 `devuser`만 `devteam`에 추가했습니다. `id`로 확인해 보겠습니다.
@@ -43,7 +43,7 @@ uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 ```console
 $ whoami                       # 현재 명령을 실행하는 계정 확인
 student
-$ sudo su - devuser -c whoami  # devuser로 전환해 계정 이름 확인
+$ sudo su - devuser -c whoami  # 계정 확인 (- 로그인 환경으로 전환, -c 지정한 명령 실행)
 devuser
 ```
 
@@ -114,8 +114,8 @@ guestuser
 
 ```console
 $ echo hello > readonly.txt && chmod 444 readonly.txt  # hello를 저장하고 파일을 읽기 전용으로 설정
-$ rm -f readonly.txt                                   # 확인 질문 없이 파일 삭제
-$ ls -l readonly.txt                                   # 파일이 삭제됐는지 확인
+$ rm -f readonly.txt                                   # 파일 삭제 (-f 확인 질문 생략, 없는 파일 무시)
+$ ls -l readonly.txt                                   # 삭제 여부 확인 (-l 파일 정보 자세히 표시)
 ls: cannot access 'readonly.txt': No such file or directory
 ```
 
@@ -123,8 +123,8 @@ ls: cannot access 'readonly.txt': No such file or directory
 
 ```console
 $ echo hello > readonly.txt && chmod 444 readonly.txt  # 같은 읽기 전용 파일을 다시 생성
-$ chmod u-w /srv/practice                              # 상위 디렉토리 소유자의 쓰기 권한 제거
-$ rm -f readonly.txt                                   # 같은 파일 삭제 재시도
+$ chmod u-w /srv/practice                              # 상위 폴더의 쓰기 권한 제거 (u 소유자, -w 쓰기 권한 제거)
+$ rm -f readonly.txt                                   # 삭제 재시도 (-f 확인 질문 생략, 없는 파일 무시)
 rm: cannot remove 'readonly.txt': Permission denied
 ```
 
@@ -202,13 +202,13 @@ $ sudo chmod 2770 /srv/practice/shared     # 그룹 상속 설정 및 소유자�
 `chgrp`로 폴더의 소유 그룹을 바꿨습니다. `2770`의 앞자리 2는 새 파일이 폴더의 그룹을 물려받게 합니다. 뒤의 770은 소유자와 그룹에 모든 권한을 주고 외부인의 접근을 막습니다.
 
 ```console
-$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'  # 팀원으로 계정과 파일 목록, 메모 내용 확인
+$ sudo su - devuser -c 'whoami; ls -l /srv/practice/shared; cat /srv/practice/shared/memo.txt'  # 팀원으로 메모 확인 (- 로그인 환경, -c 명령 실행, -l 상세 목록)
 devuser
 total 4
 -rw-rw-r-- 1 devuser devteam 5 Dec 17 17:16 memo.txt
 memo
 
-$ sudo -u guestuser cat /srv/practice/shared/memo.txt                                           # 외부인으로 메모 읽기 시도
+$ sudo -u guestuser cat /srv/practice/shared/memo.txt                                           # 외부인으로 메모 읽기 시도 (-u 실행할 사용자 지정)
 cat: /srv/practice/shared/memo.txt: Permission denied
 ```
 
@@ -288,7 +288,7 @@ touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
 $ cat /srv/practice/locked/a.txt                                    # 잠긴 폴더 안의 파일 읽기 시도
 cat: /srv/practice/locked/a.txt: Permission denied
 
-$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt  # 폴더와 경로 각 단계의 권한 확인
+$ ls -ld /srv/practice/locked; namei -l /srv/practice/locked/a.txt  # 경로별 권한 확인 (ls -l 상세 정보, -d 폴더 자체, namei -l 경로별 소유자와 권한)
 drw------- 2 student student 4096 Dec 17 17:16 /srv/practice/locked
 f: /srv/practice/locked/a.txt
 drwxr-xr-x root    root    /
@@ -430,7 +430,7 @@ uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
 마지막으로 `ps`로 두 `sleep` 프로세스의 실행 계정과 프로세스 번호인 PID를 확인했습니다.
 
 ```console
-$ ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'  # sleep 프로세스의 실행 계정과 PID, 부모 PID 확인
+$ ps -eo user:20,pid,ppid,comm | grep -E 'USER|sleep'  # sleep 조회 (-e 모든 프로세스, -o 출력 항목 지정, -E 확장 정규식으로 USER 또는 sleep 검색)
 USER                     PID    PPID COMMAND
 student                  201      41 sleep
 root                     205     204 sleep
